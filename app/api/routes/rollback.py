@@ -2,6 +2,8 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
+from app.auth.dependencies import require_role
+from app.auth.rbac import Role
 from app.core.dependencies import (
     get_request_context,
     get_rollback_service,
@@ -36,6 +38,7 @@ async def preview_rollback(
     product_id: str,
     body: PreviewRollbackRequest,
     service: RollbackService = Depends(get_rollback_service),
+    current_user: dict = Depends(require_role(Role.ADMIN, Role.AUDITOR)),
 ):
     try:
         return await service.preview_rollback(
@@ -69,6 +72,7 @@ async def execute_rollback(
     body: ExecuteRollbackRequest,
     service: RollbackService = Depends(get_rollback_service),
     ctx: dict = Depends(get_request_context),
+    current_user: dict = Depends(require_role(Role.ADMIN)),
 ):
     try:
         return await service.execute_rollback(
@@ -112,6 +116,7 @@ async def execute_rollback_timestamp(
     body: RollbackTimestampRequest,
     service: RollbackService = Depends(get_rollback_service),
     ctx: dict = Depends(get_request_context),
+    current_user: dict = Depends(require_role(Role.ADMIN)),
 ):
     try:
         return await service.execute_rollback_timestamp(

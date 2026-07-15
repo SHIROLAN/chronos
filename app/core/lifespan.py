@@ -1,4 +1,3 @@
-import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -109,6 +108,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.exception(
             "Failed to start outbox publisher (non-fatal)"
         )
+
+    try:
+        from app.auth.router import _seed_default_users
+        await _seed_default_users()
+    except Exception:
+        logger.exception("Failed to seed default users (non-fatal)")
 
     logger.info("Chronos started successfully")
 

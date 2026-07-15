@@ -2,7 +2,6 @@ import logging
 import time
 from typing import Any
 
-from app.observability.instrumentation import instrument_replay
 from app.observability.metrics import metrics as prom_metrics
 from app.replay.product_aggregate import ProductAggregate
 from app.replay.replay_statistics import ReplayStatistics

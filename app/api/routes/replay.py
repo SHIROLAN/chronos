@@ -2,12 +2,12 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
+from app.auth.dependencies import get_current_active_user
 from app.core.dependencies import get_replay_service
 from app.core.rate_limiter import limiter
 from app.exceptions import ProductNotFoundException
 from app.replay.replay_service import ReplayService
 from app.schemas.replay import (
-    CompareResponse,
     ReplayResultResponse,
     ReplayStateResponse,
     ReplayStatisticsResponse,
@@ -27,6 +27,7 @@ async def get_product_current_state(
     request: Request,
     product_id: str,
     service: ReplayService = Depends(get_replay_service),
+    current_user: dict = Depends(get_current_active_user),
 ):
     try:
         state, stats = await service.get_current_state(product_id)
@@ -50,6 +51,7 @@ async def get_product_state_at_version(
     product_id: str,
     version: int,
     service: ReplayService = Depends(get_replay_service),
+    current_user: dict = Depends(get_current_active_user),
 ):
     if version < 1:
         raise HTTPException(
@@ -80,6 +82,7 @@ async def get_product_state_at_timestamp(
     product_id: str,
     timestamp: str = Query(..., description="ISO format timestamp"),
     service: ReplayService = Depends(get_replay_service),
+    current_user: dict = Depends(get_current_active_user),
 ):
     try:
         state, stats = await service.get_state_at_timestamp(
@@ -104,6 +107,7 @@ async def get_product_timeline(
     request: Request,
     product_id: str,
     service: ReplayService = Depends(get_replay_service),
+    current_user: dict = Depends(get_current_active_user),
 ):
     try:
         events = await service.get_timeline(product_id)
@@ -114,24 +118,4 @@ async def get_product_timeline(
         ) from None
 
 
-@router.get(
-    "/{product_id}/compare",
-    response_model=CompareResponse,
-)
-@limiter.limit("10/minute")
-async def compare_product_versions(
-    request: Request,
-    product_id: str,
-    version_a: int = Query(..., ge=1, description="First version"),
-    version_b: int = Query(..., ge=1, description="Second version"),
-    service: ReplayService = Depends(get_replay_service),
-):
-    try:
-        result = await service.compare_versions(
-            product_id, version_a, version_b
-        )
-        return CompareResponse(**result)
-    except ProductNotFoundException as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
-        ) from None
+

@@ -2,10 +2,10 @@ import asyncio
 import json
 import logging
 
-from app.db.redis import redis_manager
 from app.kafka.producer import KafkaProducerService
-from app.outbox.repository import OutboxRepository
 from app.observability.metrics import metrics as prom_metrics
+from app.outbox.models import OutboxMessage
+from app.outbox.repository import OutboxRepository
 
 logger = logging.getLogger("chronos.outbox_publisher")
 
@@ -75,32 +75,36 @@ class OutboxPublisher:
         for message in messages:
             await self._publish_message(message)
 
-    async def _publish_message(self, message: object) -> None:
-        if self.kafka_producer and self.kafka_producer.is_connected:
-            try:
-                payload = json.dumps(
-                    message.payload, default=str
-                ).encode("utf-8")
-                await self.kafka_producer._producer.send_and_wait(
-                    message.topic, payload
-                )
-                await self.repository.mark_sent(message.id)
-                self._publish_count += 1
-                prom_metrics.outbox_publish_success_total.inc()
-            except Exception as e:
-                logger.exception(
-                    "Failed to publish outbox message",
-                    extra={"message_id": message.id},
-                )
-                await self.repository.mark_failed(
-                    message.id, str(e), self.max_retries
-                )
-                prom_metrics.outbox_publish_failures_total.inc()
-        else:
+    async def _publish_message(self, message: OutboxMessage) -> None:
+        if not self.kafka_producer or not self.kafka_producer.is_connected:
             logger.debug(
                 "Kafka not connected, skipping outbox message",
                 extra={"message_id": message.id},
             )
+            return
+
+        try:
+            payload = json.dumps(
+                message.payload, default=str
+            ).encode("utf-8")
+            success = await self.kafka_producer.send_raw(
+                message.topic, payload, key=message.partition_key
+            )
+            if success:
+                await self.repository.mark_sent(message.id)
+                self._publish_count += 1
+                prom_metrics.outbox_publish_success_total.inc()
+            else:
+                raise RuntimeError("Kafka send_raw returned False")
+        except Exception as e:
+            logger.exception(
+                "Failed to publish outbox message",
+                extra={"message_id": message.id},
+            )
+            await self.repository.mark_failed(
+                message.id, str(e), self.max_retries
+            )
+            prom_metrics.outbox_publish_failures_total.inc()
 
     @property
     def publish_count(self) -> int:

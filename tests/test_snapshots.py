@@ -1,19 +1,20 @@
 import time
+from datetime import UTC
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
 
-from app.snapshots.snapshot_config import SnapshotConfig
-from app.snapshots.snapshot_serializer import SnapshotSerializer
-from app.snapshots.snapshot_builder import SnapshotBuilder
-from app.snapshots.snapshot_engine import SnapshotEngine
-from app.snapshots.snapshot_service import SnapshotService
-from app.repositories.snapshot_repository import SnapshotRepository
-from app.repositories.replay_repository import ReplayRepository
-from app.repositories.event_repository import EventRepository
 from app.replay.product_aggregate import ProductAggregate
 from app.replay.replay_engine import ReplayEngine
 from app.replay.replay_statistics import ReplayStatistics
+from app.repositories.event_repository import EventRepository
+from app.repositories.replay_repository import ReplayRepository
+from app.repositories.snapshot_repository import SnapshotRepository
+from app.snapshots.snapshot_builder import SnapshotBuilder
+from app.snapshots.snapshot_config import SnapshotConfig
+from app.snapshots.snapshot_engine import SnapshotEngine
+from app.snapshots.snapshot_serializer import SnapshotSerializer
+from app.snapshots.snapshot_service import SnapshotService
 
 
 def _created_event(
@@ -163,12 +164,12 @@ class TestSnapshotSerializer:
         assert h1 != h2
 
     def test_to_json_safe(self):
-        from datetime import datetime, timezone
+        from datetime import datetime
 
         serializer = SnapshotSerializer()
         state = {
             "created_at": datetime(
-                2026, 1, 1, tzinfo=timezone.utc
+                2026, 1, 1, tzinfo=UTC
             ),
             "price": 100.0,
         }

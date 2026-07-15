@@ -56,14 +56,18 @@ class RedisRepository:
             )
             return False
 
-    async def delete_pattern(self, pattern: str) -> int:
+    async def delete_pattern(self, pattern: str, batch_size: int = 100) -> int:
         try:
+            total = 0
             keys: list[bytes] = []
             async for key in self.client.scan_iter(match=pattern):
                 keys.append(key)
+                if len(keys) >= batch_size:
+                    total += await self.client.delete(*keys)
+                    keys.clear()
             if keys:
-                return await self.client.delete(*keys)
-            return 0
+                total += await self.client.delete(*keys)
+            return total
         except Exception:
             logger.warning(
                 "REDIS_DELETE_PATTERN_FAILED",

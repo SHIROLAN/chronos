@@ -3,9 +3,9 @@ from typing import Any
 
 from app.events.base import BaseEvent
 from app.kafka.topics import TOPIC_PRODUCT_EVENTS
+from app.observability.metrics import metrics as prom_metrics
 from app.outbox.models import OutboxMessage, OutboxStatus
 from app.outbox.repository import OutboxRepository
-from app.observability.metrics import metrics as prom_metrics
 
 logger = logging.getLogger("chronos.outbox_service")
 
@@ -36,7 +36,7 @@ class OutboxService:
         message_id = await self.repository.save(message)
 
         prom_metrics.outbox_messages_total.labels(
-            status=OutboxStatus.PENDING,
+            status=OutboxStatus.PENDING.value,
         ).inc()
 
         logger.info(
@@ -77,15 +77,15 @@ class OutboxService:
     async def mark_sent(self, message_id: str) -> None:
         await self.repository.mark_sent(message_id)
         prom_metrics.outbox_messages_total.labels(
-            status=OutboxStatus.SENT,
+            status=OutboxStatus.SENT.value,
         ).inc()
 
     async def mark_failed(
         self, message_id: str, error: str, max_attempts: int = 5
     ) -> None:
-        await self.repository.mark_failed(message_id, error, max_attempts)
+        repo_status = await self.repository.mark_failed(message_id, error, max_attempts)
         prom_metrics.outbox_messages_total.labels(
-            status=OutboxStatus.FAILED,
+            status=repo_status.value if repo_status else OutboxStatus.FAILED.value,
         ).inc()
 
     async def get_stats(self) -> dict[str, Any]:

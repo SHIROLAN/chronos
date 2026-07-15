@@ -1,3 +1,5 @@
+from datetime import UTC
+
 from app.events import BaseEvent
 from app.kafka.serializer import EventSerializer
 
@@ -22,12 +24,12 @@ def test_serialize_deserialize_roundtrip():
 
 
 def test_serialize_handles_datetime():
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     event = BaseEvent(
         event_id="e-002",
         event_type="TEST",
-        timestamp=datetime(2024, 1, 1, tzinfo=timezone.utc),
+        timestamp=datetime(2024, 1, 1, tzinfo=UTC),
     )
     data = EventSerializer.serialize(event)
     deserialized = EventSerializer.deserialize(data)

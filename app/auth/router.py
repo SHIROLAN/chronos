@@ -1,9 +1,9 @@
 import logging
 
+import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from fastapi.responses import JSONResponse
 
-from app.auth.dependencies import get_current_user, require_admin
+from app.auth.dependencies import get_current_active_user
 from app.auth.jwt_service import JWTService
 from app.auth.password import hash_password, verify_password
 from app.auth.rbac import Role
@@ -16,23 +16,50 @@ router = APIRouter(prefix="/auth", tags=["Auth"])
 
 _jwt = JWTService()
 
-MOCK_USERS: dict[str, dict] = {
+SEED_USERS: dict[str, dict] = {
     "admin": {
         "user_id": "admin",
-        "password_hash": hash_password("admin123"),
+        "password": "admin123",
         "role": Role.ADMIN,
     },
     "auditor": {
         "user_id": "auditor",
-        "password_hash": hash_password("auditor123"),
+        "password": "auditor123",
         "role": Role.AUDITOR,
     },
     "viewer": {
         "user_id": "viewer",
-        "password_hash": hash_password("viewer123"),
+        "password": "viewer123",
         "role": Role.VIEWER,
     },
 }
+
+
+async def _get_user_from_db(username: str) -> dict | None:
+    try:
+        doc = await mongo_manager.database["users"].find_one(
+            {"user_id": username}
+        )
+        return doc
+    except Exception:
+        logger.exception("Database lookup failed for user")
+        return None
+
+
+async def _seed_default_users() -> None:
+    for username, data in SEED_USERS.items():
+        existing = await mongo_manager.database["users"].find_one(
+            {"user_id": username}
+        )
+        if not existing:
+            await mongo_manager.database["users"].insert_one(
+                {
+                    "user_id": data["user_id"],
+                    "password_hash": hash_password(data["password"]),
+                    "role": data["role"].value,
+                }
+            )
+    logger.info("Default users seeded")
 
 
 @router.post("/login")
@@ -41,8 +68,14 @@ async def login(request: Request):
     username = body.get("username", "")
     password = body.get("password", "")
 
-    user = MOCK_USERS.get(username)
-    if not user or not verify_password(password, user["password_hash"]):
+    if not username or not password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Username and password required",
+        )
+
+    user_doc = await _get_user_from_db(username)
+    if not user_doc or not verify_password(password, user_doc.get("password_hash", "")):
         prom_metrics.auth_login_attempts_total.labels(status="failure").inc()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -50,22 +83,26 @@ async def login(request: Request):
         )
 
     access_token = _jwt.create_access_token(
-        subject=user["user_id"],
-        role=user["role"],
+        subject=user_doc["user_id"],
+        role=Role(user_doc["role"]),
     )
     refresh_token = _jwt.create_refresh_token(
-        subject=user["user_id"],
+        subject=user_doc["user_id"],
     )
 
     prom_metrics.auth_login_attempts_total.labels(status="success").inc()
+    logger.info(
+        "User logged in",
+        extra={"user_id": user_doc["user_id"], "role": user_doc["role"]},
+    )
 
     return {
         "access_token": access_token,
         "refresh_token": refresh_token,
         "token_type": "bearer",
         "user": {
-            "user_id": user["user_id"],
-            "role": user["role"].value,
+            "user_id": user_doc["user_id"],
+            "role": user_doc["role"],
         },
     }
 
@@ -81,22 +118,16 @@ async def refresh_token(request: Request):
         )
 
     try:
-        payload = _jwt.decode_token(refresh)
-    except Exception:
+        payload = _jwt.decode_token(refresh, verify_type="refresh")
+    except jwt.PyJWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid refresh token",
         )
 
-    if payload.get("type") != "refresh":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not a refresh token",
-        )
-
     user_id = payload.get("sub", "")
-    user = MOCK_USERS.get(user_id)
-    if not user:
+    user_doc = await _get_user_from_db(user_id)
+    if not user_doc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User not found",
@@ -104,7 +135,7 @@ async def refresh_token(request: Request):
 
     access_token = _jwt.create_access_token(
         subject=user_id,
-        role=user["role"],
+        role=Role(user_doc["role"]),
     )
 
     return {
@@ -114,7 +145,7 @@ async def refresh_token(request: Request):
 
 
 @router.get("/me")
-async def get_me(current_user: dict = Depends(get_current_user)):
+async def get_me(current_user: dict = Depends(get_current_active_user)):
     return {
         "user_id": current_user["user_id"],
         "role": current_user["role"].value,

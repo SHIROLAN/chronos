@@ -2,6 +2,7 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
+from app.auth.dependencies import get_current_active_user
 from app.core.dependencies import get_compare_service
 from app.core.rate_limiter import limiter
 from app.diff.compare_service import CompareService
@@ -26,6 +27,7 @@ async def compare_versions(
         ..., alias="to", ge=1, description="Target version"
     ),
     service: CompareService = Depends(get_compare_service),
+    current_user: dict = Depends(get_current_active_user),
 ):
     try:
         return await service.compare_versions(
@@ -59,6 +61,7 @@ async def compare_timestamps(
         ..., alias="to", description="Target timestamp (ISO format)"
     ),
     service: CompareService = Depends(get_compare_service),
+    current_user: dict = Depends(get_current_active_user),
 ):
     try:
         return await service.compare_timestamps(
@@ -89,6 +92,7 @@ async def compare_current(
         ..., ge=1, description="Historical version to compare"
     ),
     service: CompareService = Depends(get_compare_service),
+    current_user: dict = Depends(get_current_active_user),
 ):
     try:
         return await service.compare_current(
@@ -122,6 +126,7 @@ async def compare_json_patch(
         ..., alias="to", ge=1, description="Target version"
     ),
     service: CompareService = Depends(get_compare_service),
+    current_user: dict = Depends(get_current_active_user),
 ):
     try:
         patches = await service.json_patch_versions(

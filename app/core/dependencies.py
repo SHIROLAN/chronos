@@ -9,6 +9,7 @@ from app.cache.replay_cache import ReplayCache
 from app.cache.snapshot_cache import SnapshotCache
 from app.consumer.consumer_service import ConsumerService
 from app.consumer.kafka_consumer import KafkaConsumerService
+from app.core.config import get_settings
 from app.db.mongodb import MongoManager, mongo_manager
 from app.db.redis import RedisManager, redis_manager
 from app.diff.compare_service import CompareService
@@ -19,8 +20,8 @@ from app.kafka.config import KafkaConfig
 from app.kafka.producer import KafkaProducerService
 from app.kafka.topics import TOPIC_PRODUCT_EVENTS
 from app.outbox.publisher import OutboxPublisher
-from app.outbox.service import OutboxService
 from app.outbox.repository import OutboxRepository
+from app.outbox.service import OutboxService
 from app.replay.diff_service import DiffService
 from app.replay.replay_engine import ReplayEngine
 from app.replay.replay_service import ReplayService
@@ -50,8 +51,6 @@ def get_redis_manager() -> RedisManager:
 
 
 def get_kafka_config() -> KafkaConfig:
-    from app.core.config import get_settings
-
     settings = get_settings()
     return KafkaConfig(
         bootstrap_servers=settings.KAFKA_BOOTSTRAP_SERVERS,
@@ -63,8 +62,16 @@ def get_product_repository() -> ProductRepository:
     return ProductRepository()
 
 
+_kafka_producer_instance: KafkaProducerService | None = None
+
+
 def get_kafka_producer() -> KafkaProducerService:
-    return KafkaProducerService(config=get_kafka_config())
+    global _kafka_producer_instance
+    if _kafka_producer_instance is None:
+        _kafka_producer_instance = KafkaProducerService(
+            config=get_kafka_config()
+        )
+    return _kafka_producer_instance
 
 
 _outbox_repository: OutboxRepository | None = None
@@ -91,7 +98,6 @@ def get_outbox_service() -> OutboxService:
 def get_outbox_publisher() -> OutboxPublisher:
     global _outbox_publisher
     if _outbox_publisher is None:
-        from app.core.config import get_settings
         settings = get_settings()
         _outbox_publisher = OutboxPublisher(
             kafka_producer=get_kafka_producer(),

@@ -1,13 +1,14 @@
 """Tests for Circuit Breaker."""
 import asyncio
-import pytest
 from unittest.mock import AsyncMock
+
+import pytest
 
 from app.circuit_breaker.breaker import (
     CircuitBreaker,
     CircuitBreakerError,
-    CircuitState,
     CircuitBreakerRegistry,
+    CircuitState,
 )
 
 

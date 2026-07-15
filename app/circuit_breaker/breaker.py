@@ -82,13 +82,19 @@ class CircuitBreaker:
             )
 
         if current_state == CircuitState.HALF_OPEN:
-            self._half_open_calls += 1
+            async with self._lock:
+                if self._half_open_calls >= self.half_open_max_calls:
+                    raise CircuitBreakerError(
+                        f"Circuit breaker '{self.name}' is HALF_OPEN. "
+                        f"Max half-open calls reached."
+                    )
+                self._half_open_calls += 1
 
         try:
             result = await operation(*args, **kwargs)
             await self._on_success()
             return result
-        except Exception as e:
+        except Exception:
             await self._on_failure()
             raise
 

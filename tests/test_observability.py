@@ -1,21 +1,18 @@
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
-
 import pytest
 from fastapi.testclient import TestClient
 from prometheus_client import CollectorRegistry
 
-from app.observability.metrics import MetricsRegistry
-from app.observability.tracing import TracingProvider, get_tracer
 from app.observability.instrumentation import (
+    instrument_cache_operation,
     instrument_kafka_consume,
     instrument_kafka_publish,
     instrument_replay,
     instrument_snapshot,
-    instrument_cache_operation,
 )
-from app.observability.middleware import PrometheusMiddleware
+from app.observability.metrics import MetricsRegistry
+from app.observability.tracing import TracingProvider, get_tracer
 
 
 class TestMetricsRegistry:

@@ -3,9 +3,9 @@ import time
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request, status
-from fastapi.responses import PlainTextResponse, JSONResponse
-from prometheus_client import generate_latest
+from fastapi.responses import JSONResponse
 
+from app.auth.dependencies import get_current_active_user
 from app.cache.cache_metrics import cache_metrics
 from app.core.dependencies import (
     get_mongo_manager,
@@ -14,7 +14,6 @@ from app.core.dependencies import (
 from app.core.rate_limiter import limiter
 from app.db.mongodb import MongoManager
 from app.db.redis import RedisManager
-from app.observability.metrics import metrics as prom_metrics
 from app.websocket.broadcaster import broadcaster
 from app.websocket.manager import connection_manager
 
@@ -97,6 +96,7 @@ async def system_status(
 @limiter.limit("1000/minute")
 async def system_metrics(
     request: Request,
+    current_user: dict = Depends(get_current_active_user),
 ) -> JSONResponse:
     uptime = round(time.time() - _start_time, 2)
     return JSONResponse(
@@ -118,6 +118,7 @@ async def system_metrics(
 @limiter.limit("1000/minute")
 async def active_connections(
     request: Request,
+    current_user: dict = Depends(get_current_active_user),
 ) -> JSONResponse:
     return JSONResponse(
         status_code=status.HTTP_200_OK,
@@ -133,6 +134,7 @@ async def active_connections(
 @limiter.limit("60/minute")
 async def benchmark(
     request: Request,
+    current_user: dict = Depends(get_current_active_user),
 ) -> JSONResponse:
     replay_times = _benchmark_data["replay_times"]
     snapshot_times = _benchmark_data["snapshot_times"]

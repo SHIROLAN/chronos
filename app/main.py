@@ -1,7 +1,7 @@
 import logging
 import time
-from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,11 +17,11 @@ from app.core.config import get_settings
 from app.core.lifespan import lifespan
 from app.core.rate_limiter import limiter
 from app.exceptions import ProductNotFoundException
+from app.observability.metrics import metrics as prom_metrics
 from app.observability.middleware import (
     CorrelationMiddleware,
     PrometheusMiddleware,
 )
-from app.observability.metrics import metrics as prom_metrics
 from app.observability.tracing import setup_tracing
 
 logger = logging.getLogger("chronos.main")

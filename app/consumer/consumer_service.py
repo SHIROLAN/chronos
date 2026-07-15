@@ -5,7 +5,6 @@ from typing import Any
 
 from app.consumer.kafka_consumer import KafkaConsumerService
 from app.observability.instrumentation import instrument_kafka_consume
-from app.observability.metrics import metrics as prom_metrics
 
 logger = logging.getLogger("chronos.consumer_service")
 

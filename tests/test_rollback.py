@@ -1,5 +1,6 @@
+from unittest.mock import AsyncMock, MagicMock
+
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
 
 from app.diff.compare_service import CompareService
 from app.diff.diff_engine import DiffEngine
@@ -13,7 +14,6 @@ from app.exceptions import (
 from app.rollback.restore_builder import RestoreBuilder
 from app.rollback.rollback_engine import RollbackEngine
 from app.rollback.rollback_service import RollbackService
-
 
 # ---------------------------------------------------------------------------
 # JSON Diff Tests

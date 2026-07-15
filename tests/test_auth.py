@@ -1,10 +1,10 @@
 """Tests for Authentication and RBAC."""
+
 import pytest
-from unittest.mock import patch
 
 from app.auth.jwt_service import JWTService
 from app.auth.password import hash_password, verify_password
-from app.auth.rbac import Role, ROLE_PERMISSIONS, role_has_permission
+from app.auth.rbac import ROLE_PERMISSIONS, Role, role_has_permission
 
 
 class TestPassword:

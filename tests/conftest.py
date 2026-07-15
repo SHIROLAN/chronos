@@ -1,8 +1,11 @@
+from datetime import UTC
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.auth.dependencies import get_current_active_user
+from app.auth.rbac import Role
 from app.core.dependencies import get_mongo_manager, get_redis_manager
 from app.db.mongodb import MongoManager
 
@@ -77,7 +80,18 @@ def _stop_patches():
 
 @pytest.fixture
 def mock_collection():
-    return MagicMock()
+    col = MagicMock()
+    col.find_one = AsyncMock(return_value=None)
+    col.find_one_and_update = AsyncMock(return_value={"sequence": 1})
+    col.insert_one = AsyncMock()
+    col.update_one = AsyncMock()
+    col.delete_one = AsyncMock()
+    col.aggregate = MagicMock(
+        return_value=AsyncMock(
+            to_list=AsyncMock(return_value=[])
+        )
+    )
+    return col
 
 
 @pytest.fixture
@@ -141,7 +155,22 @@ def mock_kafka_consumer_instance():
 
 
 @pytest.fixture
-def client(mock_mongo_manager, mock_redis_manager):
+def auth_admin():
+    return {"user_id": "admin", "role": Role.ADMIN}
+
+
+@pytest.fixture
+def auth_auditor():
+    return {"user_id": "auditor", "role": Role.AUDITOR}
+
+
+@pytest.fixture
+def auth_viewer():
+    return {"user_id": "viewer", "role": Role.VIEWER}
+
+
+@pytest.fixture
+def client(mock_mongo_manager, mock_redis_manager, auth_admin):
     _start_patches(mock_mongo_manager, mock_redis_manager)
     try:
         from app.main import create_application
@@ -149,6 +178,9 @@ def client(mock_mongo_manager, mock_redis_manager):
         application = create_application()
         application.dependency_overrides[get_mongo_manager] = lambda: mock_mongo_manager
         application.dependency_overrides[get_redis_manager] = lambda: mock_redis_manager
+
+        application.dependency_overrides[get_current_active_user] = lambda: auth_admin
+
         with TestClient(application) as c:
             yield c
     finally:
@@ -168,7 +200,7 @@ def product_data():
 
 @pytest.fixture
 def valid_event():
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     return {
         "event_id": "evt-001",
@@ -176,7 +208,7 @@ def valid_event():
         "aggregate_type": "Product",
         "aggregate_id": "PRD-0001",
         "version": 1,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "correlation_id": "corr-001",
         "trace_id": "trace-001",
         "user_id": "system",

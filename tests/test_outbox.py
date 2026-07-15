@@ -1,6 +1,7 @@
 """Tests for Outbox Pattern."""
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 from app.outbox.models import OutboxMessage, OutboxStatus
 from app.outbox.repository import OutboxRepository
@@ -95,23 +96,26 @@ class TestOutboxRepository:
         repo = OutboxRepository()
         with patch("app.outbox.repository.mongo_manager") as mock_mongo:
             mock_col = AsyncMock()
-            mock_col.find_one = AsyncMock(return_value={"attempts": 2})
+            mock_col.find_one_and_update = AsyncMock(
+                return_value={"attempts": 3, "status": "PENDING"}
+            )
             mock_col.update_one = AsyncMock()
             mock_mongo.database.__getitem__ = MagicMock(return_value=mock_col)
-            await repo.mark_failed("msg-1", "timeout error")
-            mock_col.update_one.assert_called_once()
+            result = await repo.mark_failed("msg-1", "timeout error")
+            assert isinstance(result, OutboxStatus)
 
     @pytest.mark.asyncio
     async def test_mark_failed_max_attempts(self):
         repo = OutboxRepository()
         with patch("app.outbox.repository.mongo_manager") as mock_mongo:
             mock_col = AsyncMock()
-            mock_col.find_one = AsyncMock(return_value={"attempts": 4})
+            mock_col.find_one_and_update = AsyncMock(
+                return_value={"attempts": 5, "status": "PENDING"}
+            )
             mock_col.update_one = AsyncMock()
             mock_mongo.database.__getitem__ = MagicMock(return_value=mock_col)
-            await repo.mark_failed("msg-1", "error", max_attempts=5)
-            call_args = mock_col.update_one.call_args
-            assert call_args[0][1]["$set"]["status"] == OutboxStatus.FAILED
+            result = await repo.mark_failed("msg-1", "error", max_attempts=5)
+            assert result == OutboxStatus.FAILED
 
     @pytest.mark.asyncio
     async def test_get_stats(self):

@@ -2,6 +2,8 @@ import logging
 from datetime import UTC, datetime
 from typing import Any
 
+from pymongo import ReturnDocument
+
 from app.db.mongodb import mongo_manager
 from app.outbox.models import OutboxMessage, OutboxStatus
 
@@ -45,24 +47,26 @@ class OutboxRepository:
 
     async def mark_failed(
         self, message_id: str, error: str, max_attempts: int = 5
-    ) -> None:
-        doc = await mongo_manager.database[COLLECTION].find_one(
-            {"id": message_id}
+    ) -> OutboxStatus:
+        result = await mongo_manager.database[COLLECTION].find_one_and_update(
+            {"id": message_id},
+            {
+                "$set": {"last_error": error},
+                "$inc": {"attempts": 1},
+            },
+            return_document=ReturnDocument.AFTER,
         )
-        attempts = (doc.get("attempts", 0) + 1) if doc else 1
+        if result is None:
+            return OutboxStatus.FAILED
+        attempts = result.get("attempts", 1)
         new_status = (
             OutboxStatus.FAILED if attempts >= max_attempts else OutboxStatus.PENDING
         )
         await mongo_manager.database[COLLECTION].update_one(
             {"id": message_id},
-            {
-                "$set": {
-                    "status": new_status,
-                    "last_error": error,
-                },
-                "$inc": {"attempts": 1},
-            },
+            {"$set": {"status": new_status}},
         )
+        return new_status
 
     async def get_stats(self) -> dict[str, Any]:
         pipeline = [

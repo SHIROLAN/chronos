@@ -47,3 +47,7 @@ ROLE_PERMISSIONS: dict[Role, set[str]] = {
 
 def role_has_permission(role: Role, permission: str) -> bool:
     return permission in ROLE_PERMISSIONS.get(role, set())
+
+
+def role_at_least(role: Role, minimum: Role) -> bool:
+    return ROLE_HIERARCHY.get(role, 0) >= ROLE_HIERARCHY.get(minimum, 0)

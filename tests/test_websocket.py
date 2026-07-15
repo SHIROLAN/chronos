@@ -1,5 +1,8 @@
+from unittest.mock import AsyncMock, MagicMock
+
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
+
+from app.websocket.broadcaster import EventBroadcaster
 from app.websocket.events import (
     DashboardEvent,
     cache_updated,
@@ -13,8 +16,6 @@ from app.websocket.events import (
     system_status,
 )
 from app.websocket.manager import ConnectionManager
-from app.websocket.broadcaster import EventBroadcaster
-import time
 
 
 class TestDashboardEvent:

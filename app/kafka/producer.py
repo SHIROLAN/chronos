@@ -1,7 +1,5 @@
 import json
 import logging
-import time
-from typing import Any
 
 from aiokafka import AIOKafkaProducer
 
@@ -9,7 +7,6 @@ from app.events.base import BaseEvent
 from app.kafka.config import KafkaConfig
 from app.kafka.topics import TOPIC_PRODUCT_EVENTS
 from app.observability.instrumentation import instrument_kafka_publish
-from app.observability.metrics import metrics as prom_metrics
 
 logger = logging.getLogger("chronos.kafka_producer")
 
@@ -50,6 +47,22 @@ class KafkaProducerService:
             return True
         except Exception:
             logger.exception(f"Failed to publish event {event.event_id}")
+            return False
+
+    async def send_raw(
+        self, topic: str, value: bytes, key: str | None = None
+    ) -> bool:
+        if not self._producer:
+            logger.error("Kafka producer not connected")
+            return False
+        try:
+            await self._producer.send_and_wait(topic, value)
+            return True
+        except Exception:
+            logger.exception(
+                "Failed to send raw message",
+                extra={"topic": topic},
+            )
             return False
 
     @property

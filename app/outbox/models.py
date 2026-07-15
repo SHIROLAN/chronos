@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
+from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
@@ -12,7 +13,7 @@ class OutboxStatus(str, Enum):
 
 
 class OutboxMessage(BaseModel):
-    id: str = Field(default_factory=str)
+    id: str = Field(default_factory=lambda: str(uuid4()))
     aggregate_id: str
     aggregate_type: str = "product"
     event_type: str

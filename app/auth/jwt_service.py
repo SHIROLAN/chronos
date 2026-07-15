@@ -3,8 +3,8 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 
-from app.core.config import get_settings
 from app.auth.rbac import Role
+from app.core.config import get_settings
 
 logger = logging.getLogger("chronos.auth")
 
@@ -46,10 +46,15 @@ class JWTService:
         }
         return jwt.encode(payload, self._secret_key, algorithm=ALGORITHM)
 
-    def decode_token(self, token: str) -> dict:
-        return jwt.decode(
+    def decode_token(self, token: str, verify_type: str | None = None) -> dict:
+        payload = jwt.decode(
             token, self._secret_key, algorithms=[ALGORITHM]
         )
+        if verify_type and payload.get("type") != verify_type:
+            raise jwt.InvalidTokenError(
+                f"Expected token type '{verify_type}', got '{payload.get('type')}'"
+            )
+        return payload
 
     def get_user_id_from_token(self, token: str) -> str:
         payload = self.decode_token(token)
@@ -57,4 +62,7 @@ class JWTService:
 
     def get_role_from_token(self, token: str) -> Role:
         payload = self.decode_token(token)
-        return Role(payload.get("role", "viewer"))
+        role_str = payload.get("role")
+        if not role_str:
+            raise ValueError("Token missing 'role' claim")
+        return Role(role_str)

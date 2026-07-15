@@ -3,6 +3,8 @@ import logging
 from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.responses import JSONResponse
 
+from app.auth.dependencies import get_current_active_user, require_role
+from app.auth.rbac import Role
 from app.core.dependencies import get_product_service, get_request_context
 from app.core.rate_limiter import limiter
 from app.exceptions import ProductNotFoundException
@@ -40,6 +42,7 @@ async def create_product(
     body: CreateProductRequest,
     service: ProductService = Depends(get_product_service),
     ctx: dict = Depends(get_request_context),
+    current_user: dict = Depends(require_role(Role.ADMIN, Role.AUDITOR)),
 ):
     product = await service.create_product(body.model_dump(), **ctx)
     return _to_response(product)
@@ -55,6 +58,7 @@ async def list_products(
     max_price: float | None = Query(None, ge=0),
     search: str | None = Query(None),
     service: ProductService = Depends(get_product_service),
+    current_user: dict = Depends(get_current_active_user),
 ):
     filters = {k: v for k, v in {
         "category": category,
@@ -73,6 +77,7 @@ async def get_product(
     request: Request,
     product_id: str,
     service: ProductService = Depends(get_product_service),
+    current_user: dict = Depends(get_current_active_user),
 ):
     try:
         product = await service.get_product(product_id)
@@ -92,6 +97,7 @@ async def update_product(
     body: UpdateProductRequest,
     service: ProductService = Depends(get_product_service),
     ctx: dict = Depends(get_request_context),
+    current_user: dict = Depends(require_role(Role.ADMIN, Role.AUDITOR)),
 ):
     update_data = {k: v for k, v in body.model_dump().items() if v is not None}
     try:
@@ -111,6 +117,7 @@ async def delete_product(
     product_id: str,
     service: ProductService = Depends(get_product_service),
     ctx: dict = Depends(get_request_context),
+    current_user: dict = Depends(require_role(Role.ADMIN)),
 ):
     try:
         product = await service.delete_product(product_id, **ctx)

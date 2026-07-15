@@ -1,14 +1,15 @@
+from unittest.mock import AsyncMock, MagicMock
+
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
 
 from app.replay.aggregate import AggregateRoot
-from app.replay.product_aggregate import ProductAggregate
+from app.replay.diff_service import DiffService
 from app.replay.event_applier import EventApplier
-from app.replay.state_builder import StateBuilder
+from app.replay.product_aggregate import ProductAggregate
 from app.replay.replay_engine import ReplayEngine
 from app.replay.replay_service import ReplayService
-from app.replay.diff_service import DiffService
 from app.replay.replay_statistics import ReplayStatistics
+from app.replay.state_builder import StateBuilder
 from app.repositories.replay_repository import ReplayRepository
 
 
@@ -522,7 +523,6 @@ class TestReplayService:
 
 class TestReplayAPI:
     def _mock_replay_deps(self):
-        from app.core.dependencies import get_replay_service
 
         mock_service = AsyncMock()
 
@@ -609,12 +609,16 @@ class TestReplayAPI:
         assert data[0]["event_type"] == "PRODUCT_CREATED"
 
     def test_compare_versions(self, client):
-        mock_service = self._mock_replay_deps()
-        from app.core.dependencies import get_replay_service
-        client.app.dependency_overrides[get_replay_service] = lambda: mock_service
+        from app.core.dependencies import get_compare_service
+        mock_service = AsyncMock()
+        mock_service.compare_versions = AsyncMock(return_value={
+            "version_a": 1, "version_b": 2,
+            "changed_fields": ["price"], "changes": {"price": {"before": 100.0, "after": 90.0}},
+        })
+        client.app.dependency_overrides[get_compare_service] = lambda: mock_service
         resp = client.get(
             "/api/v1/products/PRD-0001/compare",
-            params={"version_a": 1, "version_b": 2},
+            params={"from": 1, "to": 2},
         )
         assert resp.status_code == 200
         data = resp.json()

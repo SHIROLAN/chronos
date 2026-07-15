@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -19,7 +19,7 @@ def valid_event():
         "aggregate_type": "Product",
         "aggregate_id": "PRD-0001",
         "version": 1,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "correlation_id": "corr-001",
         "trace_id": "trace-001",
         "user_id": "system",

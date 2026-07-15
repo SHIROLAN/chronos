@@ -1,10 +1,11 @@
 import logging
 
-from fastapi import Depends, HTTPException, Request, status
+import jwt
+from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.auth.jwt_service import JWTService
-from app.auth.rbac import Role, ROLE_PERMISSIONS, role_has_permission
+from app.auth.rbac import Role, role_has_permission
 
 logger = logging.getLogger("chronos.auth_dependencies")
 
@@ -23,7 +24,7 @@ async def get_current_user(
         )
     try:
         payload = _jwt_service.decode_token(credentials.credentials)
-    except Exception:
+    except jwt.PyJWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token",
@@ -32,7 +33,7 @@ async def get_current_user(
     return {
         "user_id": payload.get("sub", ""),
         "role": Role(payload.get("role", "viewer")),
-        "token": credentials.credentials,
+        "token_type": "bearer",
     }
 
 

@@ -1,6 +1,11 @@
-from datetime import datetime, timezone
+from datetime import datetime
 
-from app.events import BaseEvent, ProductCreatedEvent, ProductUpdatedEvent, ProductDeletedEvent
+from app.events import (
+    BaseEvent,
+    ProductCreatedEvent,
+    ProductDeletedEvent,
+    ProductUpdatedEvent,
+)
 
 
 def test_base_event_defaults():
