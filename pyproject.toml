@@ -1,0 +1,109 @@
+[project]
+name = "chronos"
+version = "0.1.0"
+description = "Chronos - An event-driven backend platform for temporal data orchestration"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.12"
+authors = [
+    {name = "Chronos Team", email = "team@chronos.dev"},
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: FastAPI",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+]
+
+dependencies = [
+    "fastapi>=0.115.6,<1.0.0",
+    "uvicorn[standard]>=0.34.0,<1.0.0",
+    "pydantic-settings>=2.7.0,<3.0.0",
+    "pydantic>=2.10.0,<3.0.0",
+    "motor>=3.6.0,<4.0.0",
+    "redis[hiredis]>=5.2.0,<6.0.0",
+    "httpx>=0.28.0,<1.0.0",
+    "aiokafka>=0.10.0,<1.0.0",
+    "slowapi>=0.1.9,<1.0.0",
+    "prometheus-client>=0.21.0,<1.0.0",
+    "opentelemetry-api>=1.30.0,<2.0.0",
+    "opentelemetry-sdk>=1.30.0,<2.0.0",
+    "opentelemetry-exporter-otlp>=1.30.0,<2.0.0",
+    "opentelemetry-exporter-prometheus>=0.51b0,<1.0.0",
+    "opentelemetry-instrumentation-fastapi>=0.51b0,<1.0.0",
+    "python-json-logger>=3.2.0,<4.0.0",
+    "pyjwt>=2.9.0,<3.0.0",
+    "pybreaker>=1.2.0,<2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0,<9.0.0",
+    "pytest-asyncio>=0.24.0,<1.0.0",
+    "pytest-cov>=6.0.0,<7.0.0",
+    "httpx>=0.28.0,<1.0.0",
+    "ruff>=0.8.0,<1.0.0",
+    "mypy>=1.13.0,<2.0.0",
+    "pre-commit>=4.0.0,<5.0.0",
+    "black>=24.10.0,<25.0.0",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "UP",  # pyupgrade
+    "S",   # flake8-bandit
+    "T20", # flake8-print
+    "SIM", # flake8-simplify
+    "RUF", # ruff-specific rules
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_any_generics = true
+check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+
+[tool.black]
+target-version = ["py312"]
+line-length = 88
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = [
+    "-v",
+    "--tb=short",
+    "--strict-markers",
+    "--disable-warnings",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

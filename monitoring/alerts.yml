@@ -1,0 +1,74 @@
+groups:
+  - name: chronos_alerts
+    rules:
+      - alert: HighReplayLatency
+        expr: histogram_quantile(0.95, rate(chronos_replay_duration_seconds_bucket[5m])) > 0.2
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High replay latency detected"
+          description: "P95 replay latency is {{ $value | humanizeDuration }} (threshold: 200ms)"
+
+      - alert: CachePerformanceDegraded
+        expr: chronos_cache_hit_ratio < 0.80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Cache hit ratio below threshold"
+          description: "Cache hit ratio is {{ $value | humanizePercentage }} (threshold: 80%)"
+
+      - alert: KafkaConsumerLagHigh
+        expr: chronos_kafka_consumer_lag > 100
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Kafka consumer lag is high"
+          description: "Consumer lag is {{ $value }} messages (threshold: 100)"
+
+      - alert: DLQGrowth
+        expr: increase(chronos_dlq_total[5m]) > 10
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "DLQ events growing rapidly"
+          description: "{{ $value }} DLQ events in the last 5 minutes"
+
+      - alert: SnapshotFailures
+        expr: increase(chronos_snapshot_failures_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Snapshot creation failures detected"
+          description: "{{ $value }} snapshot failures in the last 5 minutes"
+
+      - alert: HighErrorRate
+        expr: rate(http_requests_errors_total[5m]) > 0.05
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "HTTP error rate elevated"
+          description: "Error rate is {{ $value | humanizePercentage }} per second"
+
+      - alert: APIHighLatency
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 1.0
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API response time is slow"
+          description: "P95 latency is {{ $value | humanizeDuration }} (threshold: 1s)"
+
+      - alert: MongoDBDown
+        expr: up{job="chronos-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Chronos API is down"
+          description: "The Chronos API target has been unreachable for over 1 minute"

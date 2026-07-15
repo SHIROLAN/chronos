@@ -1,0 +1,73 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "title": "Chronos - Event Processing",
+  "uid": "chronos-events",
+  "tags": ["chronos", "events", "kafka"],
+  "timezone": "browser",
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "title": "Events/sec (All Types)",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 24, "x": 0, "y": 0 },
+      "targets": [
+        { "expr": "sum(rate(chronos_events_total[5m]))", "legendFormat": "Total Events" },
+        { "expr": "sum(rate(kafka_events_published_total[5m]))", "legendFormat": "Published" },
+        { "expr": "sum(rate(kafka_events_consumed_total[5m]))", "legendFormat": "Consumed" }
+      ]
+    },
+    {
+      "title": "Events by Type",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 6 },
+      "targets": [{ "expr": "sum by (event_type) (rate(chronos_events_total[5m]))", "legendFormat": "{{ event_type }}" }]
+    },
+    {
+      "title": "Producer Throughput",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 6 },
+      "targets": [{ "expr": "sum by (topic) (rate(kafka_events_published_total[5m]))", "legendFormat": "{{ topic }}" }]
+    },
+    {
+      "title": "Consumer Throughput",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 12 },
+      "targets": [{ "expr": "sum by (topic) (rate(kafka_events_consumed_total[5m]))", "legendFormat": "{{ topic }}" }]
+    },
+    {
+      "title": "DLQ Rate",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 12 },
+      "targets": [{ "expr": "sum(rate(kafka_dlq_total[5m]))", "legendFormat": "DLQ Events" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "red" } } }
+    },
+    {
+      "title": "Kafka Publish Latency P95",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 18 },
+      "targets": [{ "expr": "histogram_quantile(0.95, rate(kafka_publish_latency_seconds_bucket[5m]))", "legendFormat": "Publish P95" }],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    },
+    {
+      "title": "Kafka Consumer Latency P95",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 18 },
+      "targets": [{ "expr": "histogram_quantile(0.95, rate(kafka_consumer_latency_seconds_bucket[5m]))", "legendFormat": "Consumer P95" }],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    },
+    {
+      "title": "Consumer Errors",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 24 },
+      "targets": [{ "expr": "sum by (reason) (rate(kafka_consumer_errors_total[5m]))", "legendFormat": "{{ reason }}" }]
+    },
+    {
+      "title": "Publish Retries",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 24 },
+      "targets": [{ "expr": "sum(rate(kafka_publish_retries_total[5m]))", "legendFormat": "Retries" }]
+    }
+  ]
+}

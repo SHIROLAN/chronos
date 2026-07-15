@@ -1,0 +1,71 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "title": "Chronos - Snapshot Monitoring",
+  "uid": "chronos-snapshots",
+  "tags": ["chronos", "snapshots"],
+  "timezone": "browser",
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "title": "Snapshots Created",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "targets": [{ "expr": "sum(rate(chronos_snapshots_created_total[5m]))", "legendFormat": "per second" }]
+    },
+    {
+      "title": "Snapshot Failures",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "targets": [{ "expr": "sum(rate(chronos_snapshot_failures_total[5m]))", "legendFormat": "per second" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "red" } } }
+    },
+    {
+      "title": "Snapshot Build Time P95",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "targets": [{ "expr": "histogram_quantile(0.95, rate(chronos_snapshot_duration_seconds_bucket[5m]))", "legendFormat": "P95" }],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    },
+    {
+      "title": "Snapshot Size P95",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "targets": [{ "expr": "histogram_quantile(0.95, rate(chronos_snapshot_size_bytes_bucket[5m]))", "legendFormat": "P95 Size" }],
+      "fieldConfig": { "defaults": { "unit": "bytes" } }
+    },
+    {
+      "title": "Snapshot Creation Rate",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "targets": [{ "expr": "rate(chronos_snapshots_created_total[5m])", "legendFormat": "snapshots/sec" }]
+    },
+    {
+      "title": "Snapshot Build Time Over Time",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "targets": [
+        { "expr": "histogram_quantile(0.50, rate(chronos_snapshot_duration_seconds_bucket[5m]))", "legendFormat": "P50" },
+        { "expr": "histogram_quantile(0.95, rate(chronos_snapshot_duration_seconds_bucket[5m]))", "legendFormat": "P95" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    },
+    {
+      "title": "Snapshot Size Distribution",
+      "type": "heatmap",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "targets": [{ "expr": "sum(increase(chronos_snapshot_size_bytes_bucket[5m]))", "legendFormat": "{{ le }}" }]
+    },
+    {
+      "title": "MongoDB Collection Sizes",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "targets": [
+        { "expr": "chronos_event_store_size", "legendFormat": "Events" },
+        { "expr": "chronos_snapshot_count", "legendFormat": "Snapshots" },
+        { "expr": "chronos_product_count", "legendFormat": "Products" }
+      ]
+    }
+  ]
+}

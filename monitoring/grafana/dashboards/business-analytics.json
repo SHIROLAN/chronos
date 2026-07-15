@@ -1,0 +1,79 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "title": "Chronos - Business Analytics",
+  "uid": "chronos-business",
+  "tags": ["chronos", "business"],
+  "timezone": "browser",
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "title": "Products Created",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "targets": [{ "expr": "sum(increase(chronos_products_created_total[1h]))", "legendFormat": "1h" }]
+    },
+    {
+      "title": "Products Updated",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+      "targets": [{ "expr": "sum(increase(chronos_products_updated_total[1h]))", "legendFormat": "1h" }]
+    },
+    {
+      "title": "Products Deleted",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+      "targets": [{ "expr": "sum(increase(chronos_products_deleted_total[1h]))", "legendFormat": "1h" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "red" } } }
+    },
+    {
+      "title": "Rollbacks",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+      "targets": [{ "expr": "sum(increase(chronos_rollbacks_total[1h]))", "legendFormat": "1h" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "orange" } } }
+    },
+    {
+      "title": "Active Products",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+      "targets": [{ "expr": "chronos_active_products", "legendFormat": "count" }]
+    },
+    {
+      "title": "Events/Minute",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+      "targets": [{ "expr": "chronos_events_per_minute", "legendFormat": "epm" }]
+    },
+    {
+      "title": "Product Operations Over Time",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "targets": [
+        { "expr": "rate(chronos_products_created_total[5m])", "legendFormat": "Created" },
+        { "expr": "rate(chronos_products_updated_total[5m])", "legendFormat": "Updated" },
+        { "expr": "rate(chronos_products_deleted_total[5m])", "legendFormat": "Deleted" },
+        { "expr": "rate(chronos_rollbacks_total[5m])", "legendFormat": "Rollbacks" }
+      ]
+    },
+    {
+      "title": "Events by Type (Top)",
+      "type": "piechart",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "targets": [{ "expr": "sum by (event_type) (chronos_events_total)", "legendFormat": "{{ event_type }}" }]
+    },
+    {
+      "title": "Average Replay Version",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 12 },
+      "targets": [{ "expr": "chronos_average_replay_version", "legendFormat": "Avg Version" }]
+    },
+    {
+      "title": "Events Per Minute Trend",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 12 },
+      "targets": [{ "expr": "chronos_events_per_minute", "legendFormat": "Events/min" }]
+    }
+  ]
+}
